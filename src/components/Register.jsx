@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-
+import axios from 'axios';
 export default function NeonRegisterPage() {
   const [formData, setFormData] = useState({
     username: '',
@@ -17,18 +17,49 @@ export default function NeonRegisterPage() {
     });
   };
 
-  const handleRegister = () => {
-    if (!formData.username || !formData.email || !formData.password || !formData.confirmPassword) {
-      alert('Please fill in all fields');
-      return;
+  // const handleRegister = () => {
+  //   if (!formData.username || !formData.email || !formData.password || !formData.confirmPassword) {
+  //     alert('Please fill in all fields');
+  //     return;
+  //   }
+  //   if (formData.password !== formData.confirmPassword) {
+  //     alert('Passwords do not match!');
+  //     return;
+  //   }
+  //   console.log('Registration:', formData);
+  //   alert('Registration successful!');
+  // };
+
+  
+
+const handleRegister = async () => {
+  if (!formData.username || !formData.email || !formData.password || !formData.confirmPassword) {
+    alert('Please fill in all fields');
+    return;
+  }
+  if (formData.password !== formData.confirmPassword) {
+    alert('Passwords do not match!');
+    return;
+  }
+
+  try {
+    const response = await axios.post('http://localhost:5001/register', {
+      username: formData.username,
+      email: formData.email,
+      password: formData.password,
+    });
+
+    alert(response.data.message);
+    window.location.href = '/'; // Redirect to login page
+  } catch (err) {
+    if (err.response && err.response.status === 409) {
+      alert("Email already registered!");
+    } else {
+      alert("Server error during registration!");
     }
-    if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match!');
-      return;
-    }
-    console.log('Registration:', formData);
-    alert('Registration successful!');
-  };
+  }
+};
+
 
   return (
     <div style={{

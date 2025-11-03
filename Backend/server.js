@@ -4,23 +4,31 @@ const oracledb = require("oracledb");
 // const bcrypt = require("bcryptjs");
 
 const app = express();
-app.use(cors({ origin: "http://localhost:3000" }));
+app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
 
 console.log('Backend started...');
 
 try {
-  oracledb.initOracleClient({ libDir: "C:\\oracle\\instantclient_11_2" });
+  oracledb.initOracleClient({ libDir: "C:\\app\\tusha\\product\\21c\\dbhomeXE\\bin" });
   console.log("✅ Oracle Client initialized in Thick Mode");
 } catch (err) {
   console.error("❌ Error initializing Oracle Client:", err);
 }
 
+
 const dbConfig = {
-  user: "system",
-  password: "varunmsi",
+  user: "SYSTEM",
+  password: "admin",
   connectString: "localhost:1521/xe", 
 };
+
+// const dbConfig = {
+//   user: "libraryapp",
+//   password: "mypassword",
+//   connectString: "localhost:1521/xe",
+// };
+
 
 const getDbConnection = async () => {
   try {
@@ -54,8 +62,9 @@ app.post("/login", async (req, res) => {
       WHERE email = :email AND password = :password
     `;
     const studentResult = await connection.execute(studentQuery, { email, password });
-
+   
     if (studentResult.rows.length > 0) {
+      console.log('abc');
       const [name, email, createdAt] = studentResult.rows[0];
       return res.json({
         message: "✅ Login successful as Student",
@@ -67,7 +76,7 @@ app.post("/login", async (req, res) => {
     // 👩‍💼 Check Admin Table
     const adminQuery = `
       SELECT name, email, created_at
-      FROM admin
+      FROM system.admin
       WHERE email = :email AND password = :password
     `;
     const adminResult = await connection.execute(adminQuery, { email, password });
@@ -98,6 +107,52 @@ app.post("/login", async (req, res) => {
   }
 });
 
+app.post("/register", async (req, res) => {
+  const { username, email, password } = req.body;
+
+  console.log("🧾 Registration request:", req.body);
+
+  if (!username || !email || !password) {
+    return res.status(400).json({ message: "All fields are required" });
+  }
+
+  let connection;
+
+  try {
+    connection = await getDbConnection();
+
+    // Check if user already exists
+    const checkQuery = `SELECT email FROM students WHERE email = :email`;
+    const checkResult = await connection.execute(checkQuery, { email });
+
+    if (checkResult.rows.length > 0) {
+      return res.status(409).json({ message: "❌ Email already registered" });
+    }
+
+    // Insert new user
+    const insertQuery = `
+      INSERT INTO students (name, email, password, created_at)
+      VALUES (:name, :email, :password, SYSDATE)
+    `;
+    await connection.execute(insertQuery, { name: username, email, password });
+    await connection.commit();
+
+    console.log("✅ Registration successful for:", email);
+    res.json({ message: "✅ Registration successful!" });
+
+  } catch (err) {
+    console.error("❌ Registration error:", err);
+    res.status(500).json({ message: "Server error during registration" });
+  } finally {
+    if (connection) {
+      try {
+        await connection.close();
+      } catch (err) {
+        console.error("⚠️ Error closing DB connection:", err);
+      }
+    }
+  }
+});
 
 
 
